@@ -49,12 +49,57 @@ python -m src.sound.extract_transect_audio \
 python -m src.sound.evaluate_transect_sound
 ```
 
+## Species labelling (GoPro 4)
+
+GoPro 4 sits close to the reef, so most fish in its view are large enough to identify. This pipeline labels them by species and functional group so the disturbance metrics can be split by group. Labelling uses Claude Code in headless mode (`claude -p`), which runs on the Claude account the CLI is logged in with. No API key is needed, and usage counts against that account's plan limits.
+
+Run SAM3 on the GoPro 4 videos first, writing `data/GP4/<video_id>/fish_detections.csv` in the same format as GoPro 1. Then run the steps below from the repository root.
+
+**1. Cut crops.** Removes duplicate masks, links detections into tracks, and saves up to 3 crops per track for every transect window plus 30 s on each side. GoPro 1 video IDs are mapped to GoPro 4 with `--rename 534:407` (the default). Add `--time-offset` if the two cameras' clocks differ.
+
+```bash
+python -m src.species.extract_crops \
+    --video-dir /path/to/GoPro4-turtle-dm \
+    --detections data/GP4 \
+    --out species_work/gp4 \
+    --conditions turtle auv control
+```
+
+**2. Build contact sheets.** Puts crops into numbered 4 x 4 grids, shuffled so each sheet mixes conditions.
+
+```bash
+python -m src.species.contact_sheets --work species_work/gp4
+```
+
+**3. Label with Claude.** Makes one fresh call per sheet, with the Read tool only and a JSON schema that limits answers to the codes in `config/species_list.csv` plus `unknown_fish` and `not_fish`. The prompt is in `config/species_prompt.md`. The script resumes where it left off, so re-run it after a usage limit or a job time limit. Use `--dry-run` to print the prompt and `--limit 20` for a pilot run.
+
+```bash
+python -m src.species.label_with_claude --work species_work/gp4 --jobs 2
+```
+
+**4. Merge.** Writes per-crop labels, a confidence-weighted vote per track, and per-frame counts by functional group for every window.
+
+```bash
+python -m src.species.merge_labels --work species_work/gp4
+```
+
+**5. Check against an expert.** Draw a sample stratified by model label, have a fish expert fill in `expert_code` without seeing the model's labels, then score agreement at the species and group levels.
+
+```bash
+python -m src.species.merge_labels --work species_work/gp4 --make-validation 250
+python -m src.species.merge_labels --work species_work/gp4 --score species_work/gp4/validation/expert_labels.csv
+```
+
+`config/species_list.csv` is a starting list of common US Virgin Islands reef fish. Edit it to match what is actually in the footage before labelling. Its `functional_group` column sets how species are pooled. Each label file records the exact model that produced it, and `labels/run_info.json` records the CLI version and a hash of the prompt.
+
+On a cluster, steps 1, 2, 4 and 5 run anywhere. Step 3 needs outbound internet and a `claude` CLI that is already logged in (run `claude` once and sign in), which on many clusters means a login node or a data-transfer node, not a compute node.
+
 ## Structure
 
 ```
 config/   — constants, paths, transect definitions, ocean masks
 data/     — per-clip fish detection CSVs tagged with SAM3
-src/      — analysis code and figure generation
+src/      — analysis code, figure generation, species labelling (src/species)
 figures/  — output figures
 ```
 

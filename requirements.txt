@@ -4,3 +4,4 @@ scipy>=1.7.0
 matplotlib>=3.4.0
 soundfile>=0.10.0
 moviepy>=2.0.0
+opencv-python-headless>=4.8

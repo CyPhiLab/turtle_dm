@@ -1,0 +1,40 @@
+code,common_name,scientific_name,family,functional_group
+bluehead_wrasse,Bluehead wrasse,Thalassoma bifasciatum,Labridae,small_wrasse
+yellowhead_wrasse,Yellowhead wrasse,Halichoeres garnoti,Labridae,small_wrasse
+slippery_dick,Slippery dick,Halichoeres bivittatus,Labridae,small_wrasse
+clown_wrasse,Clown wrasse,Halichoeres maculipinna,Labridae,small_wrasse
+creole_wrasse,Creole wrasse,Clepticus parrae,Labridae,water_column_planktivore
+wrasse_unid,Wrasse (unidentified),Labridae,Labridae,small_wrasse
+brown_chromis,Brown chromis,Chromis multilineata,Pomacentridae,water_column_planktivore
+blue_chromis,Blue chromis,Chromis cyanea,Pomacentridae,water_column_planktivore
+sergeant_major,Sergeant major,Abudefduf saxatilis,Pomacentridae,water_column_planktivore
+bicolor_damselfish,Bicolor damselfish,Stegastes partitus,Pomacentridae,territorial_damselfish
+threespot_damselfish,Threespot damselfish,Stegastes planifrons,Pomacentridae,territorial_damselfish
+dusky_damselfish,Dusky damselfish,Stegastes adustus,Pomacentridae,territorial_damselfish
+longfin_damselfish,Longfin damselfish,Stegastes diencaeus,Pomacentridae,territorial_damselfish
+beaugregory,Beaugregory,Stegastes leucostictus,Pomacentridae,territorial_damselfish
+damselfish_unid,Damselfish (unidentified),Pomacentridae,Pomacentridae,territorial_damselfish
+stoplight_parrotfish,Stoplight parrotfish,Sparisoma viride,Scaridae,roving_herbivore
+redband_parrotfish,Redband parrotfish,Sparisoma aurofrenatum,Scaridae,roving_herbivore
+striped_parrotfish,Striped parrotfish,Scarus iseri,Scaridae,roving_herbivore
+princess_parrotfish,Princess parrotfish,Scarus taeniopterus,Scaridae,roving_herbivore
+parrotfish_unid,Parrotfish (unidentified),Scaridae,Scaridae,roving_herbivore
+blue_tang,Blue tang,Acanthurus coeruleus,Acanthuridae,roving_herbivore
+ocean_surgeonfish,Ocean surgeonfish,Acanthurus tractus,Acanthuridae,roving_herbivore
+doctorfish,Doctorfish,Acanthurus chirurgus,Acanthuridae,roving_herbivore
+surgeonfish_unid,Surgeonfish (unidentified),Acanthuridae,Acanthuridae,roving_herbivore
+french_grunt,French grunt,Haemulon flavolineatum,Haemulidae,mobile_invertivore
+bluestriped_grunt,Bluestriped grunt,Haemulon sciurus,Haemulidae,mobile_invertivore
+grunt_unid,Grunt (unidentified),Haemulidae,Haemulidae,mobile_invertivore
+yellow_goatfish,Yellow goatfish,Mulloidichthys martinicus,Mullidae,mobile_invertivore
+squirrelfish,Squirrelfish,Holocentrus adscensionis,Holocentridae,mobile_invertivore
+foureye_butterflyfish,Foureye butterflyfish,Chaetodon capistratus,Chaetodontidae,butterfly_angelfish
+banded_butterflyfish,Banded butterflyfish,Chaetodon striatus,Chaetodontidae,butterfly_angelfish
+rock_beauty,Rock beauty,Holacanthus tricolor,Pomacanthidae,butterfly_angelfish
+yellowtail_snapper,Yellowtail snapper,Ocyurus chrysurus,Lutjanidae,mesopredator
+schoolmaster,Schoolmaster,Lutjanus apodus,Lutjanidae,mesopredator
+bar_jack,Bar jack,Caranx ruber,Carangidae,mesopredator
+coney,Coney,Cephalopholis fulva,Serranidae,mesopredator
+graysby,Graysby,Cephalopholis cruentata,Serranidae,mesopredator
+trumpetfish,Trumpetfish,Aulostomus maculatus,Aulostomidae,mesopredator
+great_barracuda,Great barracuda,Sphyraena barracuda,Sphyraenidae,mesopredator

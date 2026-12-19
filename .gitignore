@@ -219,3 +219,6 @@ Turtle_Transects/
 *.DS_Store
 
 data/sound/*
+
+# Species-labelling work directories (crops, sheets, labels)
+species_work/
