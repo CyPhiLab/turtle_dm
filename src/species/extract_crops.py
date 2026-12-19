@@ -68,6 +68,10 @@ def _parse_args() -> argparse.Namespace:
                         "camera's IDs. Repeatable. Default: 534:407.")
     p.add_argument("--time-offset", type=float, default=0.0,
                    help="Seconds added to every transect time (this camera minus GoPro 1).")
+    p.add_argument("--time-offset-file", type=Path, default=None,
+                   help="CSV with columns gp1_video,lag_s_gp4_minus_gp1 giving a per-video "
+                        "offset (e.g. config/gp4_clock_lag.csv). Overrides --time-offset; "
+                        "every video used must be listed.")
     p.add_argument("--buffer-s", type=float, default=30.0,
                    help="Seconds before and after each window to include.")
     p.add_argument("--csv-fps", type=float, default=30.0,
@@ -109,12 +113,29 @@ def _crop(frame: np.ndarray, x: float, y: float, side: int) -> np.ndarray:
     return out
 
 
-def _windows(conditions: list[str], buffer_s: float, offset: float):
-    """Yield (window_id, condition, piece_index, video_id, t0, t1) per video piece."""
+def load_offsets(path: Path | None) -> dict[str, float] | None:
+    """Read a per-video clock offset table (GoPro 1 video id -> seconds)."""
+    if path is None:
+        return None
+    t = pd.read_csv(path, comment="#")
+    return dict(zip(t["gp1_video"], t["lag_s_gp4_minus_gp1"].astype(float)))
+
+
+def _windows(conditions: list[str], buffer_s: float, offset: float,
+             offsets: dict[str, float] | None = None):
+    """Yield (window_id, condition, piece_index, video_id, t0, t1) per video piece.
+
+    Times stay in seconds of the GoPro 1 video plus the offset for that video,
+    i.e. seconds into the matching video of this camera.
+    """
     for cond in conditions:
         for seg in CONDITIONS[cond]:
             n = len(seg["videos"])
             for k, (vid, s, e) in enumerate(zip(seg["videos"], seg["starts"], seg["ends"])):
+                if offsets is not None:
+                    if vid not in offsets:
+                        raise KeyError(f"{vid} missing from --time-offset-file")
+                    offset = offsets[vid]
                 t0 = s + offset - (buffer_s if k == 0 else 0.0)
                 t1 = e + offset + (buffer_s if k == n - 1 else 0.0)
                 yield seg["id"], cond, k, vid, max(0.0, t0), t1
@@ -167,7 +188,8 @@ def main() -> None:
     manifest = []
     det_cache: dict[str, pd.DataFrame] = {}
 
-    for win_id, cond, k, gp1_vid, t0, t1 in _windows(a.conditions, a.buffer_s, a.time_offset):
+    offsets = load_offsets(a.time_offset_file)
+    for win_id, cond, k, gp1_vid, t0, t1 in _windows(a.conditions, a.buffer_s, a.time_offset, offsets):
         vid = _map_id(gp1_vid, renames)
         csv = a.detections / vid / "fish_detections.csv"
         mp4 = _find_mp4(a.video_dir, vid)

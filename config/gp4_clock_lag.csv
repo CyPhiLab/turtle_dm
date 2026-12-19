@@ -1,0 +1,22 @@
+# GoPro 4 minus GoPro 1 clock lag per video, from audio cross-correlation (src/species/audio_lag.py).
+# Two 60 s windows per pair (150 s and 500 s; diver-day pairs at 120/300/550 s and 100/300/500 s), waveform and envelope methods.
+# Lag changes between chapters because each camera's chapters alternate 709.7/710.7 s independently.
+# Embedded tmcd timecode differences track these steps but carry a constant camera-clock error (~1.1-1.2 s on 2024-11-15, 17.0 s on 2024-11-14).
+gp1_video,gp4_video,lag_s_gp4_minus_gp1
+GX070534,GX070407,1.12
+GX080534,GX080407,2.11
+GX090534,GX090407,3.10
+GX100534,GX100407,3.07
+GX110534,GX110407,2.08
+GX120534,GX120407,3.06
+GX130534,GX130407,2.07
+GX140534,GX140407,2.06
+GX150534,GX150407,2.05
+GX160534,GX160407,3.04
+GX170534,GX170407,4.02
+GX180534,GX180407,3.03
+GX190534,GX190407,2.00
+GX200534,GX200407,2.00
+GX210534,GX210407,3.00
+GX010533,GX010406,0.01
+GX020533,GX020406,-1.00

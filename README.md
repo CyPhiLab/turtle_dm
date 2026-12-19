@@ -55,7 +55,7 @@ GoPro 4 sits close to the reef, so most fish in its view are large enough to ide
 
 Run SAM3 on the GoPro 4 videos first, writing `data/GP4/<video_id>/fish_detections.csv` in the same format as GoPro 1. Then run the steps below from the repository root.
 
-**1. Cut crops.** Removes duplicate masks, links detections into tracks, and saves up to 3 crops per track for every transect window plus 30 s on each side. GoPro 1 video IDs are mapped to GoPro 4 with `--rename 534:407` (the default). Add `--time-offset` if the two cameras' clocks differ.
+**1. Cut crops.** Removes duplicate masks, links detections into tracks, and saves up to 3 crops per track for every transect window plus 30 s on each side. GoPro 1 video IDs are mapped to GoPro 4 with `--rename 534:407` (the default; add `--rename 533:406` for the diver day). The two cameras' clocks differ by a different amount in each video (1-4 s, from audio cross-correlation with `src/species/audio_lag.py`), so pass `--time-offset-file config/gp4_clock_lag.csv`.
 
 ```bash
 python -m src.species.extract_crops \
