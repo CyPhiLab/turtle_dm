@@ -53,7 +53,17 @@ python -m src.sound.evaluate_transect_sound
 
 GoPro 4 sits close to the reef, so most fish in its view are large enough to identify. This pipeline labels them by species and functional group so the disturbance metrics can be split by group. Labelling uses Claude Code in headless mode (`claude -p`), which runs on the Claude account the CLI is logged in with. No API key is needed, and usage counts against that account's plan limits.
 
-Run SAM3 on the GoPro 4 videos first, writing `data/GP4/<video_id>/fish_detections.csv` in the same format as GoPro 1. Then run the steps below from the repository root.
+Run SAM3 on the GoPro 4 videos first with `src/species/sam3_detect.py`. It writes `data/GP4/<video_id>/fish_detections.csv` in the same format as GoPro 1 and processes only the frames inside the transect windows. One video per call, so a SLURM array can split the work (`--list-videos` prints the videos needed):
+
+```bash
+python -m src.species.sam3_detect --video-dir /path/to/GoPro4 --out data/GP4 \
+    --video GX100407 --time-offset-file config/gp4_clock_lag.csv \
+    --conditions turtle auv control diver --rename 534:407 --rename 533:406
+```
+
+The SAM3 environment used for GoPro 1 no longer exists, and a rebuilt one does not reproduce `data/GP1` exactly. The default cutoff of 0.30 gives the same detections per frame as GoPro 1 (32.3 vs 32.4 on 300 test frames), with about 82% of detections matching. See the script's docstring.
+
+Then run the steps below from the repository root.
 
 **1. Cut crops.** Removes duplicate masks, links detections into tracks, and saves up to 3 crops per track for every transect window plus 30 s on each side. GoPro 1 video IDs are mapped to GoPro 4 with `--rename 534:407` (the default; add `--rename 533:406` for the diver day). The two cameras' clocks differ by a different amount in each video (1-4 s, from audio cross-correlation with `src/species/audio_lag.py`), so pass `--time-offset-file config/gp4_clock_lag.csv`.
 
