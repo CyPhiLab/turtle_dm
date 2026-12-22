@@ -74,8 +74,10 @@ def _parse_args() -> argparse.Namespace:
                         "every video used must be listed.")
     p.add_argument("--buffer-s", type=float, default=30.0,
                    help="Seconds before and after each window to include.")
-    p.add_argument("--csv-fps", type=float, default=30.0,
-                   help="Frame rate the detection CSV rows correspond to.")
+    p.add_argument("--csv-fps", type=float, default=29.97,
+                   help="Frame rate the detection CSV rows correspond to. The SAM3 CSVs "
+                        "have one row per native GoPro frame (29.97 fps); 30 would read "
+                        "a frame up to 0.7 s early by the end of a video and miss the fish.")
     p.add_argument("--min-track-len", type=int, default=5)
     p.add_argument("--crops-per-track", type=int, default=3)
     p.add_argument("--max-link-px", type=float, default=60.0)
