@@ -92,6 +92,7 @@ def per_frame_group_counts(work: Path, tracks: pd.DataFrame) -> pd.DataFrame:
 def make_validation(work: Path, crops: pd.DataFrame, n: int, seed: int = 0) -> None:
     """Stratified sample by model label, with at least 5 crops per label where possible."""
     rng = np.random.default_rng(seed)
+    crops = crops.drop_duplicates("crop_id")  # one row per crop image
     per_code = crops.groupby("code").size()
     alloc = np.maximum(5, np.round(n * per_code / per_code.sum())).astype(int)
     picks = []
@@ -122,7 +123,7 @@ def _kappa(a: pd.Series, b: pd.Series) -> float:
 def score(work: Path, crops: pd.DataFrame, expert_csv: Path, species: pd.DataFrame) -> None:
     ex = pd.read_csv(expert_csv).dropna(subset=["expert_code"])
     ex = ex[ex["expert_code"].astype(str).str.strip() != ""]
-    df = ex.merge(crops[["crop_id", "code", "group"]], on="crop_id")
+    df = ex.merge(crops[["crop_id", "code", "group"]].drop_duplicates("crop_id"), on="crop_id")
     df["expert_group"] = df["expert_code"].map(_code_to_group(species))
     unknown = df["expert_group"].isna()
     if unknown.any():
