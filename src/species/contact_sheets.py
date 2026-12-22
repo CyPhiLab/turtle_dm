@@ -53,7 +53,9 @@ def build_sheets(work: Path, grid: int = 4, cell_px: int = 360, seed: int = 0) -
     sheets_dir = work / "sheets"
     sheets_dir.mkdir(parents=True, exist_ok=True)
     manifest = pd.read_csv(crops_dir / "manifest.csv")
-    order = manifest["crop_id"].sample(frac=1.0, random_state=seed).tolist()
+    # A crop in the buffer shared by two windows is listed once per window but
+    # is one image: put it on a sheet once.
+    order = manifest["crop_id"].drop_duplicates().sample(frac=1.0, random_state=seed).tolist()
 
     per_sheet = grid * grid
     gap = 6

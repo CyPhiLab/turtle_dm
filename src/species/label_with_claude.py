@@ -35,7 +35,7 @@ from pathlib import Path
 import pandas as pd
 
 CONFIG = Path(__file__).parent.parent.parent / "config"
-EXTRA_CODES = ["unknown_fish", "not_fish"]
+EXTRA_CODES = ["unknown_fish", "off_target", "not_fish"]
 CONFIDENCE = ["high", "medium", "low"]
 
 

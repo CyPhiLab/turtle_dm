@@ -81,7 +81,7 @@ python -m src.species.extract_crops \
 python -m src.species.contact_sheets --work species_work/gp4
 ```
 
-**3. Label with Claude.** Makes one fresh call per sheet, with the Read tool only and a JSON schema that limits answers to the codes in `config/species_list.csv` plus `unknown_fish` and `not_fish`. The prompt is in `config/species_prompt.md`. The script resumes where it left off, so re-run it after a usage limit or a job time limit. Use `--dry-run` to print the prompt and `--limit 20` for a pilot run.
+**3. Label with Claude.** Makes one fresh call per sheet, with the Read tool only and a JSON schema that limits answers to the codes in `config/species_list.csv` plus `unknown_fish`, `off_target` (the crop centre is on background next to a fish) and `not_fish`. Functional groups are in the list; `damsel_or_chromis_unid` maps to `unassigned` so it can be left out of comparisons. The prompt is in `config/species_prompt.md`. The script resumes where it left off, so re-run it after a usage limit or a job time limit. Use `--dry-run` to print the prompt and `--limit 20` for a pilot run.
 
 ```bash
 python -m src.species.label_with_claude --work species_work/gp4 --jobs 2

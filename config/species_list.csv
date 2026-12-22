@@ -3,37 +3,74 @@ bluehead_wrasse,Bluehead wrasse,Thalassoma bifasciatum,Labridae,small_wrasse
 yellowhead_wrasse,Yellowhead wrasse,Halichoeres garnoti,Labridae,small_wrasse
 slippery_dick,Slippery dick,Halichoeres bivittatus,Labridae,small_wrasse
 clown_wrasse,Clown wrasse,Halichoeres maculipinna,Labridae,small_wrasse
+puddingwife,Puddingwife,Halichoeres radiatus,Labridae,small_wrasse
 creole_wrasse,Creole wrasse,Clepticus parrae,Labridae,water_column_planktivore
+spanish_hogfish,Spanish hogfish,Bodianus rufus,Labridae,mobile_invertivore
 wrasse_unid,Wrasse (unidentified),Labridae,Labridae,small_wrasse
 brown_chromis,Brown chromis,Chromis multilineata,Pomacentridae,water_column_planktivore
 blue_chromis,Blue chromis,Chromis cyanea,Pomacentridae,water_column_planktivore
+chromis_unid,Chromis (unidentified; forked tail with pointed lobes),Chromis,Pomacentridae,water_column_planktivore
 sergeant_major,Sergeant major,Abudefduf saxatilis,Pomacentridae,water_column_planktivore
 bicolor_damselfish,Bicolor damselfish,Stegastes partitus,Pomacentridae,territorial_damselfish
 threespot_damselfish,Threespot damselfish,Stegastes planifrons,Pomacentridae,territorial_damselfish
 dusky_damselfish,Dusky damselfish,Stegastes adustus,Pomacentridae,territorial_damselfish
 longfin_damselfish,Longfin damselfish,Stegastes diencaeus,Pomacentridae,territorial_damselfish
 beaugregory,Beaugregory,Stegastes leucostictus,Pomacentridae,territorial_damselfish
-damselfish_unid,Damselfish (unidentified),Pomacentridae,Pomacentridae,territorial_damselfish
+cocoa_damselfish,Cocoa damselfish,Stegastes variabilis,Pomacentridae,territorial_damselfish
+yellowtail_damselfish,Yellowtail damselfish,Microspathodon chrysurus,Pomacentridae,territorial_damselfish
+territorial_damsel_unid,Territorial damselfish (unidentified; deep body with rounded tail lobes),Stegastes or Microspathodon,Pomacentridae,territorial_damselfish
+damsel_or_chromis_unid,Damselfish family (cannot tell chromis from territorial damselfish),Pomacentridae,Pomacentridae,unassigned
 stoplight_parrotfish,Stoplight parrotfish,Sparisoma viride,Scaridae,roving_herbivore
 redband_parrotfish,Redband parrotfish,Sparisoma aurofrenatum,Scaridae,roving_herbivore
 striped_parrotfish,Striped parrotfish,Scarus iseri,Scaridae,roving_herbivore
 princess_parrotfish,Princess parrotfish,Scarus taeniopterus,Scaridae,roving_herbivore
+queen_parrotfish,Queen parrotfish,Scarus vetula,Scaridae,roving_herbivore
+blue_parrotfish,Blue parrotfish,Scarus coeruleus,Scaridae,roving_herbivore
 parrotfish_unid,Parrotfish (unidentified),Scaridae,Scaridae,roving_herbivore
 blue_tang,Blue tang,Acanthurus coeruleus,Acanthuridae,roving_herbivore
 ocean_surgeonfish,Ocean surgeonfish,Acanthurus tractus,Acanthuridae,roving_herbivore
 doctorfish,Doctorfish,Acanthurus chirurgus,Acanthuridae,roving_herbivore
 surgeonfish_unid,Surgeonfish (unidentified),Acanthuridae,Acanthuridae,roving_herbivore
+sea_chub_unid,Sea chub (Bermuda or yellow chub),Kyphosus,Kyphosidae,roving_herbivore
 french_grunt,French grunt,Haemulon flavolineatum,Haemulidae,mobile_invertivore
 bluestriped_grunt,Bluestriped grunt,Haemulon sciurus,Haemulidae,mobile_invertivore
+white_grunt,White grunt,Haemulon plumierii,Haemulidae,mobile_invertivore
+smallmouth_grunt,Smallmouth grunt,Haemulon chrysargyreum,Haemulidae,mobile_invertivore
+tomtate,Tomtate,Haemulon aurolineatum,Haemulidae,mobile_invertivore
+boga,Boga,Haemulon vittatum,Haemulidae,water_column_planktivore
 grunt_unid,Grunt (unidentified),Haemulidae,Haemulidae,mobile_invertivore
 yellow_goatfish,Yellow goatfish,Mulloidichthys martinicus,Mullidae,mobile_invertivore
-squirrelfish,Squirrelfish,Holocentrus adscensionis,Holocentridae,mobile_invertivore
+atlantic_spadefish,Atlantic spadefish,Chaetodipterus faber,Ephippidae,mobile_invertivore
+porcupinefish,Porcupinefish,Diodon hystrix,Diodontidae,mobile_invertivore
+balloonfish,Balloonfish,Diodon holocanthus,Diodontidae,mobile_invertivore
+porcupinefish_unid,Porcupinefish or balloonfish (unidentified),Diodon,Diodontidae,mobile_invertivore
+sharpnose_puffer,Sharpnose puffer,Canthigaster rostrata,Tetraodontidae,mobile_invertivore
+smooth_trunkfish,Smooth trunkfish,Rhinesomus triqueter,Ostraciidae,mobile_invertivore
+spotted_eagle_ray,Spotted eagle ray,Aetobatus narinari,Aetobatidae,mobile_invertivore
+southern_stingray,Southern stingray,Hypanus americanus,Dasyatidae,mobile_invertivore
+yellow_stingray,Yellow stingray,Urobatis jamaicensis,Urotrygonidae,mobile_invertivore
+ray_unid,Ray (unidentified),Myliobatiformes,Myliobatiformes,mobile_invertivore
+squirrelfish,Squirrelfish,Holocentrus adscensionis,Holocentridae,nocturnal_sheltering
+longspine_squirrelfish,Longspine squirrelfish,Holocentrus rufus,Holocentridae,nocturnal_sheltering
+blackbar_soldierfish,Blackbar soldierfish,Myripristis jacobus,Holocentridae,nocturnal_sheltering
+squirrelfish_unid,Squirrelfish or soldierfish (unidentified),Holocentridae,Holocentridae,nocturnal_sheltering
+glassy_sweeper,Glassy sweeper,Pempheris schomburgkii,Pempheridae,nocturnal_sheltering
+spotted_drum,Spotted drum,Equetus punctatus,Sciaenidae,nocturnal_sheltering
+highhat,Highhat,Pareques acuminatus,Sciaenidae,nocturnal_sheltering
+drum_unid,Drum (unidentified; black and white stripes),Sciaenidae,Sciaenidae,nocturnal_sheltering
 foureye_butterflyfish,Foureye butterflyfish,Chaetodon capistratus,Chaetodontidae,butterfly_angelfish
 banded_butterflyfish,Banded butterflyfish,Chaetodon striatus,Chaetodontidae,butterfly_angelfish
+spotfin_butterflyfish,Spotfin butterflyfish,Chaetodon ocellatus,Chaetodontidae,butterfly_angelfish
 rock_beauty,Rock beauty,Holacanthus tricolor,Pomacanthidae,butterfly_angelfish
+queen_angelfish,Queen angelfish,Holacanthus ciliaris,Pomacanthidae,butterfly_angelfish
+french_angelfish,French angelfish,Pomacanthus paru,Pomacanthidae,butterfly_angelfish
 yellowtail_snapper,Yellowtail snapper,Ocyurus chrysurus,Lutjanidae,mesopredator
 schoolmaster,Schoolmaster,Lutjanus apodus,Lutjanidae,mesopredator
+mahogany_snapper,Mahogany snapper,Lutjanus mahogoni,Lutjanidae,mesopredator
+snapper_unid,Snapper (unidentified),Lutjanidae,Lutjanidae,mesopredator
 bar_jack,Bar jack,Caranx ruber,Carangidae,mesopredator
+horse_eye_jack,Horse-eye jack,Caranx latus,Carangidae,mesopredator
+jack_unid,Jack (unidentified),Carangidae,Carangidae,mesopredator
 coney,Coney,Cephalopholis fulva,Serranidae,mesopredator
 graysby,Graysby,Cephalopholis cruentata,Serranidae,mesopredator
 trumpetfish,Trumpetfish,Aulostomus maculatus,Aulostomidae,mesopredator

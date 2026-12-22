@@ -33,7 +33,7 @@ import pandas as pd
 from src.species.label_with_claude import load_species
 
 WEIGHT = {"high": 3, "medium": 2, "low": 1}
-EXTRA_GROUPS = {"unknown_fish": "unknown", "not_fish": "not_fish"}
+EXTRA_GROUPS = {"unknown_fish": "unknown", "off_target": "off_target", "not_fish": "not_fish"}
 
 
 def _code_to_group(species: pd.DataFrame) -> dict[str, str]:
@@ -49,6 +49,10 @@ def crop_labels(work: Path, species: pd.DataFrame) -> pd.DataFrame:
             rows.append(dict(sheet=d["sheet"], cell=l["cell"], code=l["code"],
                              confidence=l["confidence"]))
     lab = index.merge(pd.DataFrame(rows), on=["sheet", "cell"], how="inner")
+    # One label per crop image. A crop in a buffer shared by two windows has one
+    # manifest row per window; without this, older work dirs (which put such a
+    # crop on two sheets) would give each of those rows two votes.
+    lab = lab.drop_duplicates("crop_id")
     manifest = pd.read_csv(work / "crops" / "manifest.csv")
     lab = manifest.merge(lab, on="crop_id")
     lab["group"] = lab["code"].map(_code_to_group(species))
@@ -103,7 +107,7 @@ def make_validation(work: Path, crops: pd.DataFrame, n: int, seed: int = 0) -> N
     pd.DataFrame({"crop_id": picks, "expert_code": "", "notes": ""}).to_csv(
         vdir / "expert_labels.csv", index=False)
     print(f"{len(picks)} crops in {vdir}. The expert fills expert_code with codes from "
-          f"config/species_list.csv, unknown_fish or not_fish, without seeing model labels.")
+          f"config/species_list.csv, unknown_fish, off_target or not_fish, without seeing model labels.")
 
 
 def _kappa(a: pd.Series, b: pd.Series) -> float:
