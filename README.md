@@ -93,8 +93,6 @@ python -m src.species.label_with_claude --work species_work/gp4 --jobs 2
 python -m src.species.merge_labels --work species_work/gp4
 ```
 
-**6. Response by functional group.** `python -m src.species.group_response --work species_work/gp4` applies the paper's middle-vs-ends contrast to GoPro 4 counts per functional group (mean count per frame in each window; the GP1 tests are imported unchanged) and writes `analysis/group_tests.csv`.
-
 **5. Check against an expert.** Draw a sample stratified by model label, have a fish expert fill in `expert_code` without seeing the model's labels, then score agreement at the species and group levels.
 
 ```bash
@@ -105,6 +103,8 @@ python -m src.species.merge_labels --work species_work/gp4 --score species_work/
 `config/species_list.csv` is a starting list of common US Virgin Islands reef fish. Edit it to match what is actually in the footage before labelling. Its `functional_group` column sets how species are pooled. Each label file records the exact model that produced it, and `labels/run_info.json` records the CLI version and a hash of the prompt.
 
 On a cluster, steps 1, 2, 4 and 5 run anywhere. Step 3 needs outbound internet and a `claude` CLI that is already logged in (run `claude` once and sign in), which on many clusters means a login node or a data-transfer node, not a compute node.
+
+**6. Response by functional group.** `python -m src.species.group_response --work species_work/gp4` applies the paper's middle-vs-ends contrast to GoPro 4 counts per functional group (mean count per frame in each window; the GP1 tests are imported unchanged) and writes `analysis/group_tests.csv`.
 
 ## Structure
 
