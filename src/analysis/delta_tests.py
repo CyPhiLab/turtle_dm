@@ -56,10 +56,12 @@ def _permutation_test(x: np.ndarray, y: np.ndarray, n_perm: int = 10_000, seed: 
     observed = np.mean(x) - np.mean(y)
     pooled   = np.concatenate([x, y])
     nx       = len(x)
-    permuted = np.array([
-        np.mean(rng.permutation(pooled)[:nx]) - np.mean(rng.permutation(pooled)[nx:])
-        for _ in range(n_perm)
-    ])
+    permuted = np.empty(n_perm)
+    for i in range(n_perm):
+        # One shuffle per draw, split into the two groups. (Two independent
+        # shuffles made the null distribution too narrow and p too small.)
+        shuffled    = rng.permutation(pooled)
+        permuted[i] = np.mean(shuffled[:nx]) - np.mean(shuffled[nx:])
     p = float(np.mean(np.abs(permuted) >= abs(observed)))
     return observed, p
 
