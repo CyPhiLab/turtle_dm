@@ -93,6 +93,8 @@ python -m src.species.label_with_claude --work species_work/gp4 --jobs 2
 python -m src.species.merge_labels --work species_work/gp4
 ```
 
+**6. Response by functional group.** `python -m src.species.group_response --work species_work/gp4` applies the paper's middle-vs-ends contrast to GoPro 4 counts per functional group (mean count per frame in each window; the GP1 tests are imported unchanged) and writes `analysis/group_tests.csv`.
+
 **5. Check against an expert.** Draw a sample stratified by model label, have a fish expert fill in `expert_code` without seeing the model's labels, then score agreement at the species and group levels.
 
 ```bash
