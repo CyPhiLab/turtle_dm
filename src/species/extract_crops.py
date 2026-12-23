@@ -62,7 +62,10 @@ def _parse_args() -> argparse.Namespace:
                    help="Directory with <video_id>/fish_detections.csv for this camera.")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--conditions", nargs="+", default=["turtle", "auv", "control"],
-                   choices=sorted(CONDITIONS))
+                   help=f"Any of {sorted(CONDITIONS)} or a condition from --segments-json.")
+    p.add_argument("--segments-json", type=Path, default=None,
+                   help="JSON {condition: [segments]} (config/transects.py format) whose "
+                        "conditions are added to the built-in ones, e.g. drawn control clips.")
     p.add_argument("--rename", action="append", default=None, metavar="OLD:NEW",
                    help="Substring replacement mapping GoPro 1 video IDs to this "
                         "camera's IDs. Repeatable. Default: 534:407.")
@@ -86,6 +89,17 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument("--crop-scale", type=float, default=5.0,
                    help="Crop side = crop_scale * sqrt(mask area), clamped to [96, 900] px.")
     return p.parse_args()
+
+
+def register_segments(path: Path | None) -> None:
+    """Add the conditions in a {condition: [segments]} JSON file to CONDITIONS."""
+    if path is None:
+        return
+    import json
+    for cond, segs in json.loads(Path(path).read_text()).items():
+        if cond in CONDITIONS:
+            raise ValueError(f"{cond!r} from {path} would replace a built-in condition")
+        CONDITIONS[cond] = segs
 
 
 def _map_id(video_id: str, renames: list[tuple[str, str]]) -> str:
@@ -181,6 +195,10 @@ def _read_frames(mp4: Path, wanted: dict[int, list], csv_fps: float):
 
 def main() -> None:
     a = _parse_args()
+    register_segments(a.segments_json)
+    unknown = set(a.conditions) - set(CONDITIONS)
+    if unknown:
+        sys.exit(f"unknown conditions {sorted(unknown)}")
     renames = [tuple(r.split(":", 1)) for r in (a.rename or ["534:407"])]
     crops_dir = a.out / "crops"
     tracks_dir = a.out / "tracks"

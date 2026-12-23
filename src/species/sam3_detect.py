@@ -15,7 +15,8 @@ frame against 32.4 in data/GP1 (82% of detections matched within 10 px), so
 
 Differences from the GP1 run, which do not change the detector:
   * frames are decoded straight from the MP4 instead of from extracted JPGs;
-  * only frames inside the transect windows (plus a buffer) are processed;
+  * only frames inside the transect windows (plus a buffer) are processed,
+    unless --all-frames is given;
   * an annotated QC image is saved every --qc-every frames, not every frame.
 
 Rows are written per native video frame, as in data/GP1 (frame_0000 is the
@@ -77,6 +78,9 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument("--precision", choices=["fp32", "bf16"], default="fp32")
     p.add_argument("--max-frames", type=int, default=None, help="Stop after N frames (benchmarking).")
     p.add_argument("--list-videos", action="store_true")
+    p.add_argument("--all-frames", action="store_true",
+                   help="Process every frame of --video, not only the condition windows "
+                        "(for session-wide counts and controls drawn from other periods).")
     return p.parse_args()
 
 
@@ -191,6 +195,8 @@ def main() -> None:
         for vid, rs in sorted(ranges.items()):
             print(vid, sum(e - s + 1 for s, e in rs), "frames", rs)
         return
+    if a.all_frames and a.video:
+        ranges[a.video] = [(0, 10**9)]   # clipped to the video length below
     if a.video not in ranges:
         sys.exit(f"{a.video} is not used by conditions {a.conditions}")
 
