@@ -19,7 +19,8 @@ Buffers are per condition, as in the paper's loader (_ROBOT_CONFIG in
 src/utils/trial_loader.py): 30 s for turtle, AUV and control, 40 s for diver.
 Override with --buffer COND=SECONDS.  The track files in <work>/tracks must
 cover the buffered clip; the script stops if a clip runs more than 1 s past
-the tracked frames (e.g. diver at 40 s with tracks cut at 30 s).
+the tracked frames while SAM3 found fish there (e.g. diver at 40 s with tracks
+cut at 30 s).  Frames past the end of a video's detection file are dropped.
 
 Tests per group (columns test_name / comparison in group_tests.csv):
   * vs zero      one-sample t (+ Wilcoxon) of each condition's delta against 0.
@@ -103,14 +104,53 @@ def frame_table(conditions, buffers, offsets, renames, csv_fps):
                                        "frame", "progress"])
 
 
-def check_coverage(frames: pd.DataFrame, tracks: pd.DataFrame, csv_fps: float) -> None:
-    """Stop if a buffered clip extends past the frames that were tracked."""
+DET_DIR = Path("data/GP4")
+
+
+def detection_counts(videos) -> dict[str, pd.Series]:
+    """SAM3 fish_count per frame for each GP4 video (index = frame number)."""
+    out = {}
+    for v in videos:
+        d = pd.read_csv(DET_DIR / v / "fish_detections.csv", usecols=["frame_ID", "fish_count"])
+        out[v] = d.set_index(d["frame_ID"].str[6:].astype(int))["fish_count"].sort_index()
+    return out
+
+
+def clip_to_detections(frames: pd.DataFrame, det: dict[str, pd.Series]) -> pd.DataFrame:
+    """Drop frames past the end of a video's detection file (a clip that ends at
+    the end of a chapter can ask for a frame or two beyond the last one, because
+    chapter lengths are converted from seconds), and recompute progress."""
+    last = frames["video"].map({v: s.index.max() for v, s in det.items()})
+    keep = frames[frames["frame"] <= last].copy()
+    dropped = len(frames) - len(keep)
+    if dropped:
+        print(f"{dropped} requested frames past the end of a detection file dropped")
+        keep["progress"] = keep.groupby("transect_id").cumcount() / \
+            (keep.groupby("transect_id")["frame"].transform("size") - 1)
+    return keep
+
+
+def check_coverage(frames: pd.DataFrame, tracks: pd.DataFrame, csv_fps: float,
+                   det: dict[str, pd.Series]) -> None:
+    """Stop if a buffered clip extends past the tracked frames while SAM3 found
+    fish there (frames with no detection have no tracks and correctly count 0)."""
     tol = csv_fps  # 1 s
-    need = frames.groupby(["transect_id", "piece"])["frame"].agg(["min", "max"])
+    need = frames.groupby(["transect_id", "piece"]).agg(
+        min=("frame", "min"), max=("frame", "max"), video=("video", "first"))
     have = tracks.groupby(["window", "piece"])["frame"].agg(["min", "max"])
     have.index.names = ["transect_id", "piece"]
     j = need.join(have, rsuffix="_tracked", how="left")
-    bad = j[(j["min"] < j["min_tracked"] - tol) | (j["max"] > j["max_tracked"] + tol)]
+    # a piece with no tracks at all: every frame of it must be fish-free
+    j["min_tracked"] = j["min_tracked"].fillna(np.inf)
+    j["max_tracked"] = j["max_tracked"].fillna(-np.inf)
+
+    def fish_in(r, lo, hi):
+        s = det[r["video"]]
+        return int(s[(s.index >= lo) & (s.index <= hi)].sum())
+    j["fish_before"] = [fish_in(r, r["min"], r["min_tracked"] - tol - 1) for _, r in j.iterrows()]
+    j["fish_after"] = [fish_in(r, r["max_tracked"] + tol + 1, r["max"]) for _, r in j.iterrows()]
+    bad = j[((j["min"] < j["min_tracked"] - tol) & (j["fish_before"] > 0)) |
+            ((j["max"] > j["max_tracked"] + tol) & (j["fish_after"] > 0))]
     if len(bad):
         sys.exit("Tracks do not cover the buffered clip (use a work dir whose tracks "
                  "were cut with this buffer):\n" + bad.to_string())
@@ -218,6 +258,8 @@ def main() -> None:
 
     frames = frame_table(a.conditions, buffers, load_offsets(a.time_offset_file),
                          renames, a.csv_fps)
+    det = detection_counts(frames["video"].unique())
+    frames = clip_to_detections(frames, det)
 
     tl = track_labels(a.work, a.min_confidence)
     t2g = dict(zip(tl["track"], tl["group"]))
@@ -248,7 +290,7 @@ def main() -> None:
         for x in xs:
             x["piece"] = piece
             parts.append(x)
-    check_coverage(frames, pd.concat(raw), a.csv_fps)
+    check_coverage(frames, pd.concat(raw), a.csv_fps, det)
     counts = pd.concat(parts).rename(columns={"window": "transect_id"})
 
     groups = sorted(counts["group"].unique())
