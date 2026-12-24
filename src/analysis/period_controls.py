@@ -236,7 +236,7 @@ def gp4_group_tests(deltas_csv: Path) -> pd.DataFrame:
     the Mann-Whitney test (but kept in the sign test, where delta = 0 counts
     as not negative).
     """
-    d = pd.read_csv(deltas_csv)
+    d = deltas_csv.copy() if isinstance(deltas_csv, pd.DataFrame) else pd.read_csv(deltas_csv)
     base = 0.5 * (d["start"] + d["end"])
     d["rel_delta"] = np.where(base > 0, d["delta_middle_vs_ends"] / base.where(base > 0), np.nan)
     d = d.rename(columns={"delta_middle_vs_ends": "delta", "condition": "period"})
