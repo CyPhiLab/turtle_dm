@@ -228,12 +228,60 @@ def run_draw(seed: int, robots: pd.DataFrame, lengths) -> tuple[pd.DataFrame, di
     return pd.concat([robots, pd.DataFrame(rows)], ignore_index=True), clips
 
 
+def gp4_group_tests(deltas_csv: Path) -> pd.DataFrame:
+    """Robot vs period tests per GP4 group from group_response's deltas file.
+
+    Relative delta = delta / mean(start, end); clips whose start and end
+    means are both 0 for a group have no relative delta and are left out of
+    the Mann-Whitney test (but kept in the sign test, where delta = 0 counts
+    as not negative).
+    """
+    d = pd.read_csv(deltas_csv)
+    base = 0.5 * (d["start"] + d["end"])
+    d["rel_delta"] = np.where(base > 0, d["delta_middle_vs_ends"] / base.where(base > 0), np.nan)
+    d = d.rename(columns={"delta_middle_vs_ends": "delta", "condition": "period"})
+    rows = []
+    for g, dg in d.groupby("metric_name"):
+        summ = summarise(dg.dropna(subset=["delta"]))
+        for r in ("turtle", "auv"):
+            x = dg[dg["period"] == r]
+            for per in ("before", "gap", "after", "control"):
+                y = dg[dg["period"] == per]
+                if len(y) < 2 or len(x) < 2:
+                    continue
+                xr, yr = x["rel_delta"].dropna(), y["rel_delta"].dropna()
+                p_mw = (stats.mannwhitneyu(xr, yr, alternative="two-sided")[1]
+                        if len(xr) >= 2 and len(yr) >= 2 else np.nan)
+                tab = [[(x["delta"] < 0).sum(), (x["delta"] >= 0).sum()],
+                       [(y["delta"] < 0).sum(), (y["delta"] >= 0).sum()]]
+                rows.append(dict(group=g, robot=r, period=per, n_robot=len(x), n_period=len(y),
+                                 mean_delta_robot=x["delta"].mean(),
+                                 mean_delta_period=y["delta"].mean(),
+                                 median_rel_robot=xr.median(), median_rel_period=yr.median(),
+                                 n_rel_robot=len(xr), n_rel_period=len(yr),
+                                 neg_robot=f"{tab[0][0]}/{len(x)}",
+                                 neg_period=f"{tab[1][0]}/{len(y)}",
+                                 p_mannwhitney_rel=p_mw,
+                                 p_fisher_sign=stats.fisher_exact(tab)[1]))
+    return pd.DataFrame(rows)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--draws", type=int, default=1)
+    ap.add_argument("--gp4-deltas", type=Path, default=None,
+                    help="group_deltas CSV from group_response run on the draw-0 clips; "
+                         "writes gp4_group_tests_draw0.csv")
     a = ap.parse_args(argv)
+    if a.gp4_deltas:
+        t = gp4_group_tests(a.gp4_deltas)
+        OUT.mkdir(parents=True, exist_ok=True)
+        t.to_csv(OUT / "gp4_group_tests_draw0.csv", index=False)
+        pd.set_option("display.width", 250)
+        print(t.to_string(index=False, float_format="%.3f"))
+        return
     if a.check:
         check()
         return
