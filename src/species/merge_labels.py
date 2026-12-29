@@ -15,9 +15,13 @@ Steps (each writes into --work):
         validation/expert_labels.csv    blank sheet for a fish expert (crop_id, expert_code)
         validation/crops/               copies of the sampled crops
 
-    python -m src.species.merge_labels --work species_work/gp4 --score validation/expert_labels.csv
-        validation/agreement.csv        per-class precision / recall, species and group level
-                                        (overall accuracy and Cohen's kappa are printed)
+    python -m src.species.merge_labels --work species_work/gp4 \\
+        --score rater_a.csv rater_b.csv
+        validation/agreement_summary.csv  model vs each rater and rater vs rater:
+                                        unweighted and design-weighted accuracy (95%
+                                        stratified bootstrap CI), Cohen's kappa,
+                                        exact / compatible / conflict fractions
+        validation/agreement.csv        per-class precision / recall (unweighted)
 """
 
 from __future__ import annotations
@@ -111,42 +115,180 @@ def make_validation(work: Path, crops: pd.DataFrame, n: int, seed: int = 0) -> N
           f"config/species_list.csv, unknown_fish, off_target or not_fish, without seeing model labels.")
 
 
-def _kappa(a: pd.Series, b: pd.Series) -> float:
+def _kappa(a: pd.Series, b: pd.Series, w: pd.Series | None = None) -> float:
+    """Cohen's kappa from the (optionally weighted) confusion matrix."""
     cats = sorted(set(a) | set(b))
-    m = pd.crosstab(a, b).reindex(index=cats, columns=cats, fill_value=0).to_numpy()
+    w = pd.Series(1.0, index=a.index) if w is None else w
+    m = (pd.DataFrame({"a": a.values, "b": b.values, "w": w.values})
+         .pivot_table(index="a", columns="b", values="w", aggfunc="sum", fill_value=0)
+         .reindex(index=cats, columns=cats, fill_value=0).to_numpy())
     n = m.sum()
     po = np.trace(m) / n
     pe = (m.sum(0) * m.sum(1)).sum() / n**2
     return float((po - pe) / (1 - pe)) if pe < 1 else 1.0
 
 
-def score(work: Path, crops: pd.DataFrame, expert_csv: Path, species: pd.DataFrame) -> None:
-    ex = pd.read_csv(expert_csv).dropna(subset=["expert_code"])
-    ex = ex[ex["expert_code"].astype(str).str.strip() != ""]
-    df = ex.merge(crops[["crop_id", "code", "group"]].drop_duplicates("crop_id"), on="crop_id")
-    df["expert_group"] = df["expert_code"].map(_code_to_group(species))
-    unknown = df["expert_group"].isna()
-    if unknown.any():
-        print(f"warning: {unknown.sum()} expert codes not in species list: "
-              f"{sorted(df.loc[unknown, 'expert_code'].unique())}")
-        df = df[~unknown]
+def _wacc(hit: pd.Series, w: pd.Series) -> float:
+    return float((hit * w).sum() / w.sum())
 
-    rows = []
-    for level, model_col, expert_col in [("species", "code", "expert_code"),
-                                         ("group", "group", "expert_group")]:
-        acc = float((df[model_col] == df[expert_col]).mean())
-        kap = _kappa(df[expert_col], df[model_col])
-        print(f"{level:8s} n={len(df)}  accuracy={acc:.3f}  Cohen's kappa={kap:.3f}")
-        for cls in sorted(set(df[expert_col]) | set(df[model_col])):
-            tp = int(((df[model_col] == cls) & (df[expert_col] == cls)).sum())
-            n_model = int((df[model_col] == cls).sum())
-            n_expert = int((df[expert_col] == cls).sum())
-            rows.append(dict(level=level, cls=cls, n_expert=n_expert, n_model=n_model,
-                             precision=tp / n_model if n_model else np.nan,
-                             recall=tp / n_expert if n_expert else np.nan))
-    out = work / "validation" / "agreement.csv"
-    pd.DataFrame(rows).to_csv(out, index=False)
-    print(f"per-class table: {out}")
+
+def _boot_wacc(hit: pd.Series, w: pd.Series, strata: pd.Series, draws: int = 2000,
+               seed: int = 0) -> tuple[float, float]:
+    """95% interval for weighted accuracy, resampling crops within each model-code
+    stratum.  The weight is constant within a stratum, so a with-replacement
+    resample of a stratum's n crops only changes its number of hits, which is
+    Binomial(n, observed hit rate); that is what is drawn."""
+    rng = np.random.default_rng(seed)
+    g = pd.DataFrame({"hit": hit.values, "w": w.values, "s": strata.values}).groupby("s")
+    n = g.size().to_numpy()
+    p = g["hit"].mean().to_numpy()
+    wc = g["w"].first().to_numpy()
+    k = rng.binomial(n[None, :], p[None, :], size=(draws, len(n)))
+    acc = (k * wc).sum(1) / (n * wc).sum()
+    lo, hi = np.quantile(acc, [0.025, 0.975])
+    return float(lo), float(hi)
+
+
+def _covers(related: dict[str, list[str]]):
+    """covers(a, b): code a includes code b (a family-level code and one of its
+    species, or a family-level code whose species include all of b's)."""
+    def covers(a: str, b: str) -> bool:
+        ra, rb = set(related.get(a, [])), set(related.get(b, []))
+        return b in ra or (bool(rb) and rb <= ra)
+    return covers
+
+
+def _match(a: pd.Series, b: pd.Series, covers) -> pd.Series:
+    """exact / compatible (one code covers the other) / conflict."""
+    return pd.Series(np.where(a.values == b.values, "exact",
+                              np.where([covers(x, y) or covers(y, x) for x, y in zip(a, b)],
+                                       "compatible", "conflict")), index=a.index)
+
+
+def _read_rater(path: Path, valid: set[str]) -> tuple[str, pd.DataFrame, dict]:
+    ex = pd.read_csv(path, dtype={"expert_code": str})
+    rater = str(ex["rater"].dropna().iloc[0]) if "rater" in ex and ex["rater"].notna().any() \
+        else path.stem
+    code = ex["expert_code"].fillna("").astype(str).str.strip()
+    skipped = int((code == "").sum())
+    bad = ex.loc[(code != "") & ~code.isin(valid), "expert_code"]
+    if len(bad):
+        print(f"warning: {rater}: {len(bad)} codes not in the species list, excluded: "
+              f"{sorted(bad.unique())}")
+    keep = (code != "") & code.isin(valid)
+    out = pd.DataFrame({"crop_id": ex.loc[keep, "crop_id"].astype(str),
+                        "expert_code": code[keep]})
+    return rater, out, dict(rows=len(ex), skipped=skipped, not_in_list=len(bad))
+
+
+def score(work: Path, crops: pd.DataFrame, expert_csvs: list[Path],
+          species: pd.DataFrame, draws: int = 2000) -> None:
+    """Model vs each rater, and rater vs rater, on the validation sample.
+
+    The sample is stratified by model code with at least 5 crops per code, so
+    rare codes are oversampled.  Each crop gets the design weight
+        w(c) = (share of all crops with model code c) / (share of the sample with code c)
+    (sample = every crop in validation/expert_labels.csv).  Weighted accuracy and
+    kappa (from the weighted confusion matrix) estimate agreement over all crops;
+    unweighted numbers describe the sample.  Per-code precision and recall are
+    unweighted.
+    """
+    from src.species.labeling_page import _related
+
+    c2g = _code_to_group(species)
+    covers = _covers(_related(species))
+    model = crops.drop_duplicates("crop_id")[["crop_id", "code", "group"]].copy()
+    model["crop_id"] = model["crop_id"].astype(str)
+    sample = pd.read_csv(work / "validation" / "expert_labels.csv")["crop_id"].astype(str)
+    samp = model[model["crop_id"].isin(set(sample))]
+    if len(samp) != sample.nunique():
+        print(f"warning: {sample.nunique() - len(samp)} sample crops have no model label")
+    weight = (model["code"].value_counts(normalize=True) /
+              samp["code"].value_counts(normalize=True)).rename("w")
+    model = model.merge(weight, left_on="code", right_index=True)
+
+    raters, summary, rows = {}, [], []
+    for path in expert_csvs:
+        name, ex, counts = _read_rater(Path(path), set(c2g))
+        if name in raters:
+            name = f"{name}_{Path(path).stem}"
+        df = ex.merge(model, on="crop_id")
+        df["expert_group"] = df["expert_code"].map(c2g)
+        raters[name] = df
+        print(f"\n== model vs {name}: {len(df)} crops scored, {counts['skipped']} skipped "
+              f"(blank), {counts['not_in_list']} not in list, of {counts['rows']} rows")
+        for level, mc, ec in [("species", "code", "expert_code"), ("group", "group", "expert_group")]:
+            hit = (df[mc] == df[ec]).astype(float)
+            lo, hi = _boot_wacc(hit, df["w"], df["code"], draws)
+            r = dict(comparison=f"model vs {name}", level=level, n=len(df),
+                     skipped=counts["skipped"], accuracy=hit.mean(),
+                     weighted_accuracy=_wacc(hit, df["w"]), weighted_ci_low=lo,
+                     weighted_ci_high=hi, kappa=_kappa(df[ec], df[mc]),
+                     weighted_kappa=_kappa(df[ec], df[mc], df["w"]))
+            if level == "species":
+                m = _match(df[mc], df[ec], covers)
+                for k in ("exact", "compatible", "conflict"):
+                    r[f"frac_{k}"] = (m == k).mean()
+                    r[f"weighted_frac_{k}"] = _wacc((m == k).astype(float), df["w"])
+            summary.append(r)
+            print(f"  {level:8s} accuracy {r['accuracy']:.3f}  weighted {r['weighted_accuracy']:.3f} "
+                  f"(95% CI {lo:.3f}-{hi:.3f})  kappa {r['kappa']:.3f}  "
+                  f"weighted kappa {r['weighted_kappa']:.3f}")
+            if level == "species":
+                print("           exact {frac_exact:.3f}  compatible {frac_compatible:.3f}  "
+                      "conflict {frac_conflict:.3f}   (weighted: {weighted_frac_exact:.3f} / "
+                      "{weighted_frac_compatible:.3f} / {weighted_frac_conflict:.3f})".format(**r))
+            for cls in sorted(set(df[ec]) | set(df[mc])):
+                tp = int(((df[mc] == cls) & (df[ec] == cls)).sum())
+                n_model, n_expert = int((df[mc] == cls).sum()), int((df[ec] == cls).sum())
+                rows.append(dict(rater=name, level=level, cls=cls, n_expert=n_expert,
+                                 n_model=n_model,
+                                 precision=tp / n_model if n_model else np.nan,
+                                 recall=tp / n_expert if n_expert else np.nan))
+
+    names = list(raters)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            j = raters[a].merge(raters[b][["crop_id", "expert_code", "expert_group"]],
+                                on="crop_id", suffixes=("_a", "_b"))
+            print(f"\n== {a} vs {b}: {len(j)} crops labelled by both")
+            for level, ca, cb, mc in [("species", "expert_code_a", "expert_code_b", "code"),
+                                      ("group", "expert_group_a", "expert_group_b", "group")]:
+                hit = (j[ca] == j[cb]).astype(float)
+                both = j[hit == 1]
+                mhit = (both[mc] == both[ca]).astype(float)
+                r = dict(comparison=f"{a} vs {b}", level=level, n=len(j),
+                         accuracy=hit.mean(), weighted_accuracy=_wacc(hit, j["w"]),
+                         kappa=_kappa(j[ca], j[cb]), weighted_kappa=_kappa(j[ca], j[cb], j["w"]),
+                         n_raters_agree=len(both),
+                         model_acc_where_raters_agree=mhit.mean() if len(both) else np.nan,
+                         model_weighted_acc_where_raters_agree=_wacc(mhit, both["w"])
+                         if len(both) else np.nan)
+                if len(both):
+                    r["model_wacc_ci_low"], r["model_wacc_ci_high"] = _boot_wacc(
+                        mhit, both["w"], both["code"], draws)
+                if level == "species":
+                    m = _match(j[ca], j[cb], covers)
+                    for k in ("exact", "compatible", "conflict"):
+                        r[f"frac_{k}"] = (m == k).mean()
+                summary.append(r)
+                print(f"  {level:8s} raters agree {r['accuracy']:.3f} (weighted "
+                      f"{r['weighted_accuracy']:.3f})  kappa {r['kappa']:.3f}  weighted kappa "
+                      f"{r['weighted_kappa']:.3f}")
+                if level == "species":
+                    print("           exact {frac_exact:.3f}  compatible {frac_compatible:.3f}  "
+                          "conflict {frac_conflict:.3f}".format(**r))
+                if len(both):
+                    print(f"           model on the {len(both)} crops where both agree: accuracy "
+                          f"{r['model_acc_where_raters_agree']:.3f}, weighted "
+                          f"{r['model_weighted_acc_where_raters_agree']:.3f} (95% CI "
+                          f"{r['model_wacc_ci_low']:.3f}-{r['model_wacc_ci_high']:.3f})")
+
+    vdir = work / "validation"
+    pd.DataFrame(summary).to_csv(vdir / "agreement_summary.csv", index=False)
+    pd.DataFrame(rows).to_csv(vdir / "agreement.csv", index=False)
+    print(f"\nsummary: {vdir / 'agreement_summary.csv'}; per-class table (unweighted): "
+          f"{vdir / 'agreement.csv'}")
 
 
 def main() -> None:
@@ -154,7 +296,10 @@ def main() -> None:
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--work", type=Path, required=True)
     p.add_argument("--make-validation", type=int, metavar="N")
-    p.add_argument("--score", type=Path, metavar="EXPERT_CSV")
+    p.add_argument("--score", type=Path, nargs="+", metavar="RATER_CSV",
+                   help="one CSV per rater, exported from the labelling page (or "
+                        "expert_labels.csv); blank expert_code = skipped")
+    p.add_argument("--draws", type=int, default=2000, help="bootstrap draws")
     a = p.parse_args()
 
     species = load_species()
@@ -163,7 +308,7 @@ def main() -> None:
         make_validation(a.work, crops, a.make_validation)
         return
     if a.score:
-        score(a.work, crops, a.score, species)
+        score(a.work, crops, a.score, species, a.draws)
         return
 
     crops.to_csv(a.work / "labels" / "crop_labels.csv", index=False)

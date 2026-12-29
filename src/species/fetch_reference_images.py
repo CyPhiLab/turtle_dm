@@ -56,6 +56,11 @@ def find_taxon(name: str) -> dict | None:
     for t in res:
         if t.get("name", "").lower() == name.lower():
             return t
+    # The name may be a synonym of the current taxon (e.g. Chromis multilineata is
+    # now Azurina multilineata); iNaturalist then reports it as matched_term.
+    for t in res:
+        if t.get("matched_term", "").lower() == name.lower() and t.get("is_active", True):
+            return t
     return None
 
 

@@ -106,6 +106,37 @@ On a cluster, steps 1, 2, 4 and 5 run anywhere. Step 3 needs outbound internet a
 
 **6. Response by functional group.** `python -m src.species.group_response --work species_work/gp4` applies the paper's middle-vs-ends contrast to GoPro 4 counts per functional group (mean count per frame in each window; the GP1 tests are imported unchanged) and writes `analysis/group_tests.csv`.
 
+## Human validation
+
+The validation sample in `species_work/gp4/validation/` (375 crops, stratified by model code with at least 5 per code) is labelled by people with a self-contained web page. Nothing on the page shows the model's labels.
+
+**1. Reference photos.** Downloads openly licensed iNaturalist photos for each code into a gitignored folder. Needs outbound internet. The photos are for internal labelling only: several licences forbid redistribution, so don't commit them or use them in the paper. Codes whose scientific name lists several taxa ("X or Y") are skipped on purpose; the page shows the related species instead. Re-running only retries codes that have no photos yet. You can add your own JPEGs to `<out>/<code>/`.
+
+```bash
+python -m src.species.fetch_reference_images --out species_work/reference_images
+```
+
+**2. Labelling page.** Builds one HTML file with the crops and reference photos embedded, so it works offline in any recent browser. Each labeller enters their name, types to filter the codes, looks at the reference photos of the highlighted code, presses Enter to assign it (1/2/3 set confidence), and downloads a CSV at the end. Labels autosave in the browser. Skipped crops are left blank.
+
+```bash
+python -m src.species.labeling_page --work species_work/gp4 --ref-dir species_work/reference_images
+# -> species_work/gp4/validation/labeling_page.html, one copy per labeller
+```
+
+**3. Scoring.** Pass one CSV per rater. Each crop is weighted by (share of all crops with its model code) / (share of the sample with that code), because the sample oversamples rare codes. The weighted numbers estimate agreement over all crops; the unweighted numbers describe the sample. For the model against each rater, the script reports:
+
+- unweighted and weighted accuracy, with a 95% bootstrap interval resampled within each model-code stratum (2,000 draws);
+- Cohen's kappa, unweighted and from the weighted confusion matrix;
+- at species level, the fractions that are exact, compatible (a family code such as `wrasse_unid` against one of its species) and conflicting.
+
+With two or more raters, it also reports each pair's agreement and kappa, and the model's accuracy on the crops where both raters gave the same code. That is the combined reference, so in a paper quote it alongside each rater separately. Blank codes count as skipped and are excluded. Per-code precision and recall in `agreement.csv` are unweighted.
+
+```bash
+python -m src.species.merge_labels --work species_work/gp4 \
+    --score expert_labels_rater1.csv expert_labels_rater2.csv
+# -> validation/agreement_summary.csv, validation/agreement.csv
+```
+
 ## Structure
 
 ```
