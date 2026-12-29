@@ -11,7 +11,9 @@ placed in that distribution:
     p_low  = (1 + #null <= obs) / (R + 1)
     p_high = (1 + #null >= obs) / (R + 1)
     p_two  = min(1, 2 min(p_low, p_high))
-Statistics: mean relative delta (primary), mean delta, fraction negative.
+Statistics: ratio = sum of delta / sum of baseline (mean of start and end)
+over the n clips (primary since the 29 Dec amendment), mean relative delta
+(primary before it), mean delta, fraction negative.
 The paper's 20 control windows are placed in the null of 20-clip means
 (percentile = p_low).
 
@@ -53,7 +55,8 @@ def gp1_table(segs_by_cond: dict) -> pd.DataFrame:
     rows = [dict(id=s["id"], condition=c, metric_name="fish_count", **fast_delta(s))
             for c, segs in segs_by_cond.items() for s in segs]
     d = pd.DataFrame(rows)
-    return d[["id", "condition", "metric_name", "delta", "rel_delta"]]
+    d["base"] = 0.5 * (d["start"] + d["end"])
+    return d[["id", "condition", "metric_name", "delta", "rel_delta", "base"]]
 
 
 def gp4_table_fn(source: str):
@@ -64,13 +67,19 @@ def gp4_table_fn(source: str):
         d = clip_table(segs_by_cond, counts, lag)
         base = 0.5 * (d["start"] + d["end"])
         d["rel_delta"] = d["delta_middle_vs_ends"] / base.where(base > 0)
+        d["base"] = base
         return d.rename(columns={"transect_id": "id", "delta_middle_vs_ends": "delta"})[
-            ["id", "condition", "metric_name", "delta", "rel_delta"]]
+            ["id", "condition", "metric_name", "delta", "rel_delta", "base"]]
     return table
 
 
+STATS = ["ratio", "mean_rel", "mean_delta", "frac_neg"]
+
+
 def stats_of(d: pd.DataFrame) -> pd.Series:
-    return pd.Series({"mean_rel": d["rel_delta"].mean(), "mean_delta": d["delta"].mean(),
+    b = d["base"].sum()
+    return pd.Series({"ratio": d["delta"].sum() / b if b > 0 else np.nan,
+                      "mean_rel": d["rel_delta"].mean(), "mean_delta": d["delta"].mean(),
                       "frac_neg": (d["delta"] < 0).mean()})
 
 
@@ -119,7 +128,7 @@ def main(argv=None):
             if not len(nd):
                 continue
             o = stats_of(obs[(obs["metric_name"] == m) & (obs["condition"] == c)])
-            for j, stat in enumerate(["mean_rel", "mean_delta", "frac_neg"]):
+            for j, stat in enumerate(STATS):
                 x = nd[:, j][~np.isnan(nd[:, j])]
                 R = len(x)
                 p_low = (1 + (x <= o[stat]).sum()) / (R + 1)

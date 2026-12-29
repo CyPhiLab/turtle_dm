@@ -78,3 +78,23 @@ fraction of clips with negative Δ.
   inflate it.
 * The diver transects are on another day (14 Nov), n = 4, so far without
   same-day controls.
+
+## Amendment, 29 Dec 2026: primary statistic
+
+**Change.** The primary statistic is now the ratio of summed Δ to summed
+baseline over the n clips, Σ Δ / Σ ((start + end)/2). This equals mean Δ
+divided by mean baseline. The mean relative Δ is kept and reported as a
+secondary statistic. Everything else (null construction, p-values, FDR
+families, sensitivity analyses) is unchanged.
+
+**Why.** For sparse groups, the mean of per-clip ratios is dominated by clips
+with a near-zero baseline. For example, AUV territorial damselfish showed a
+mean relative Δ of +1.06 although their mean Δ was −0.15 and 13 of 18
+transects were negative. The ratio of sums weights each clip by its
+baseline, keeps every clip (including those with zero baseline), and stays
+defined unless all n baselines are zero.
+
+**What had been seen.** This change was made after the mean-relative-Δ
+results had been seen: GP1 and GP4 overall counts, the period
+sensitivities, and the GP4 functional groups (from whole-chapter labels).
+Results under both statistics are reported side by side.
