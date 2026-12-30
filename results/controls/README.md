@@ -87,14 +87,34 @@ random partitions.
 | GP4 all_detections | turtle | before | 21 | 0.034 | 64% |
 | GP4 all_detections | turtle | gap | 24 | 0.046 | 58% |
 
+## 4. Diver passes (14 Nov) against no-diver clips
+
+Same test, with clips matched to the four diver clip lengths (transect + 40 s
+buffers). Same-day no-diver time is GX010533 400–555 s (after the camera was
+placed, before the first diver pass) and GX020533 from 290 s to the end
+(after the last). Only about 5 clips fit per partition, so the same-day null
+takes few distinct values. Read the diver effect against the null range;
+the p-value overstates the evidence. The 15 Nov null is from another day.
+Plan: `src/analysis/SESSION_FID_PLAN.md`, section 4.
+
+| response and null | statistic | diver (n = 4) | null median | null 95% | null minimum | clips per partition | p |
+|---|---|---|---|---|---|---|---|
+| GP1 fish_count, same day (14 Nov) | ratio | -39% | -17% | -25% to +5% | -27% | 5 | 0.0002 |
+| GP1 fish_count, same day (14 Nov) | mean_rel | -41% | -15% | -24% to +8% | -25% | 5 | 0.0002 |
+| GP4 all_detections, same day (14 Nov) | not run yet |  |  |  |  |  |  |
+| GP1 fish_count, 15 Nov no-robot time | ratio | -39% | +2% | -36% to +61% | -49% | 63 | 0.030 |
+| GP1 fish_count, 15 Nov no-robot time | mean_rel | -41% | +6% | -27% to +50% | -45% | 63 | 0.0034 |
+| GP4 all_detections, 15 Nov no-robot time | ratio | -17% | -3% | -33% to +35% | -65% | 63 | 0.389 |
+| GP4 all_detections, 15 Nov no-robot time | mean_rel | -17% | -2% | -36% to +40% | -65% | 63 | 0.414 |
+
 ## Known limits
 
 - Robot type is confounded with time of day and exposure order: the turtle ran
   at about 14:45–15:20 and the AUV at about 16:15–16:45. Habituation would make
   the AUV's response conservative. The nocturnal-sheltering baseline is about
   three times higher in the AUV session.
-- The diver transects are on another day, with n = 4 and no same-day controls
-  yet.
+- The diver transects are on another day, with n = 4. Their same-day
+  controls come from only about 9.6 minutes of no-diver footage.
 - The paper's 20 hand-picked control windows are kept as a sensitivity
   analysis: `gp1_paper_control_deltas.csv` and
   `gp4_group_tests_vs_paper_control.csv`.
@@ -110,3 +130,4 @@ random partitions.
 | `gp1_paper_control_deltas.csv` | GP1 Δ per clip for turtle, AUV and the paper's 20 controls |
 | `gp4_group_tests_vs_paper_control.csv` | GP4 `group_response` tests, including vs the paper's control (diver buffer 40 s) |
 | `gp4_occlusion_per_transect.csv` | fraction of the GP4 frame covered by vehicle or diver, middle window |
+| `resample_diver_*.csv`, `diver_deltas_*.csv` | diver passes against same-day and 15 Nov no-diver clips |

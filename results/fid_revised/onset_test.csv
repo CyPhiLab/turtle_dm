@@ -1,0 +1,4 @@
+test,n_turtle,n_auv,median_turtle_s,median_auv_s,U,p
+primary: no onset ranked last,17,18,17.133333333333333,1.6166666666666667,244.5,0.002451819834553605
+sensitivity: passes with an onset only,16,17,16.25,1.1666666666666667,227.0,0.000990646827953637
+"post hoc: onset / pass duration, no onset ranked last",17,18,0.20642570281124498,0.05934065934065934,197.5,0.1430081803407331

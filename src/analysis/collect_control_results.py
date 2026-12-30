@@ -46,7 +46,13 @@ COPY = {
     "gp1_paper_control_deltas.csv": SW / "control_check" / "gp1_fish_count_deltas.csv",
     "gp4_group_tests_vs_paper_control.csv": SW / "gp4_b40" / "analysis" / "group_tests_b40.csv",
     "gp4_occlusion_per_transect.csv": SW / "occlusion" / "occlusion_per_transect.csv",
+    "resample_diver_gp1_same_day.csv": PC / "resample_diver_gp1_same_day.csv",
+    "resample_diver_gp1_nov15.csv": PC / "resample_diver_gp1_nov15.csv",
+    "resample_diver_gp4_nov15.csv": PC / "resample_diver_gp4_nov15.csv",
+    "diver_deltas_gp1.csv": PC / "diver_deltas_gp1.csv",
+    "diver_deltas_gp4.csv": PC / "diver_deltas_gp4.csv",
 }
+OPTIONAL = {"resample_diver_gp4_same_day.csv"}  # needs SAM3 on every diver-day GP4 frame
 FUNCTIONAL_GROUPS = ["nocturnal_sheltering", "roving_herbivore", "water_column_planktivore",
                      "small_wrasse", "territorial_damselfish", "mesopredator",
                      "mobile_invertivore", "butterfly_angelfish"]
@@ -137,10 +143,36 @@ def draws_table(gp1: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def diver_table() -> pd.DataFrame:
+    rows = []
+    for name, label in [("resample_diver_gp1_same_day.csv", "GP1 fish_count, same day (14 Nov)"),
+                        ("resample_diver_gp4_same_day.csv", "GP4 all_detections, same day (14 Nov)"),
+                        ("resample_diver_gp1_nov15.csv", "GP1 fish_count, 15 Nov no-robot time"),
+                        ("resample_diver_gp4_nov15.csv", "GP4 all_detections, 15 Nov no-robot time")]:
+        if not (OUT / name).exists():
+            rows.append({"response and null": label, "statistic": "not run yet"})
+            continue
+        r = pd.read_csv(OUT / name).set_index("statistic")
+        for stat in ("ratio", "mean_rel"):
+            x = r.loc[stat]
+            rows.append({"response and null": label, "statistic": stat,
+                         "diver (n = 4)": pct(x["observed"]),
+                         "null median": pct(x["null_median"]),
+                         "null 95%": f"{pct(x['null_q025'])} to {pct(x['null_q975'])}",
+                         "null minimum": pct(x["null_min"]),
+                         "clips per partition": str(int(x["clips_per_partition_median"])),
+                         "p": fmt_p(x["p_two"])})
+    return pd.DataFrame(rows).astype(object).fillna("")
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, src in COPY.items():
         shutil.copy(src, OUT / name)
+    for name in OPTIONAL:
+        src = PC / name
+        if src.exists():
+            shutil.copy(src, OUT / name)
     gp1 = gp1_draws_summary()
     gp1.to_csv(OUT / "draws200_gp1_summary.csv", index=False)
 
@@ -190,14 +222,26 @@ random partitions.
 
 {md(draws_table(gp1))}
 
+## 4. Diver passes (14 Nov) against no-diver clips
+
+Same test, with clips matched to the four diver clip lengths (transect + 40 s
+buffers). Same-day no-diver time is GX010533 400–555 s (after the camera was
+placed, before the first diver pass) and GX020533 from 290 s to the end
+(after the last). Only about 5 clips fit per partition, so the same-day null
+takes few distinct values. Read the diver effect against the null range;
+the p-value overstates the evidence. The 15 Nov null is from another day.
+Plan: `src/analysis/SESSION_FID_PLAN.md`, section 4.
+
+{md(diver_table())}
+
 ## Known limits
 
 - Robot type is confounded with time of day and exposure order: the turtle ran
   at about 14:45–15:20 and the AUV at about 16:15–16:45. Habituation would make
   the AUV's response conservative. The nocturnal-sheltering baseline is about
   three times higher in the AUV session.
-- The diver transects are on another day, with n = 4 and no same-day controls
-  yet.
+- The diver transects are on another day, with n = 4. Their same-day
+  controls come from only about 9.6 minutes of no-diver footage.
 - The paper's 20 hand-picked control windows are kept as a sensitivity
   analysis: `gp1_paper_control_deltas.csv` and
   `gp4_group_tests_vs_paper_control.csv`.
@@ -213,6 +257,7 @@ random partitions.
 | `gp1_paper_control_deltas.csv` | GP1 Δ per clip for turtle, AUV and the paper's 20 controls |
 | `gp4_group_tests_vs_paper_control.csv` | GP4 `group_response` tests, including vs the paper's control (diver buffer 40 s) |
 | `gp4_occlusion_per_transect.csv` | fraction of the GP4 frame covered by vehicle or diver, middle window |
+| `resample_diver_*.csv`, `diver_deltas_*.csv` | diver passes against same-day and 15 Nov no-diver clips |
 """
     (OUT / "README.md").write_text(text)
     print(f"wrote {OUT} ({len(COPY) + 2} files)")
