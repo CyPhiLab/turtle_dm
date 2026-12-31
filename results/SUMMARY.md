@@ -109,6 +109,16 @@ two GP4 diver-day chapters:
 - The null is centred below zero because the GP4 count dips sharply for a
   few tens of seconds in the no-diver time, and only a handful of clip
   placements fit. The same caveat as for GP1 applies.
+- This means the test cannot detect the diver on GP4. It does not mean
+  the diver has no effect. Frames from the passes show a clear but short
+  reaction: on diver_1 the GP4 count falls from about 47–53 to 26 while the
+  diver crosses (about 599–607 s), and it is back to 41–48 within about
+  10 s. The window Δ averages a middle window of about 23 s, so a dip of
+  8–10 s is mostly averaged away. Meanwhile GP4 counts in the no-diver time
+  swing between about 5 and 49 as schools drift in and out of the
+  close-range view, with no diver in frame at 10 s spacing. While the diver
+  is in the GP4 frame they also hide fish, so a shorter window would mix
+  occlusion with behaviour.
 - The first run of this test gave a degenerate null, because a per-frame
   count cache built before the full-chapter run was being read. I deleted
   the cache and reran; the numbers above are from the rerun.
