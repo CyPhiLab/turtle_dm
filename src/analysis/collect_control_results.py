@@ -230,6 +230,10 @@ placed, before the first diver pass) and GX020533 from 290 s to the end
 (after the last). Only about 5 clips fit per partition, so the same-day null
 takes few distinct values. Read the diver effect against the null range;
 the p-value overstates the evidence. The 15 Nov null is from another day.
+On GP4 the same-day null is centred well below zero (median -26%): the GP4
+count dips to about 5 per frame for a few tens of seconds at GX020406
+510-530 s and 600-610 s, and with so few clip placements those dips probably fall in
+the middle window of many clips (not checked clip by clip). The diver's -17% lies inside that range.
 Plan: `src/analysis/SESSION_FID_PLAN.md`, section 4.
 
 {md(diver_table())}

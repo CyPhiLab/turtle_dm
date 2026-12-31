@@ -26,7 +26,7 @@ intervals come from 2,000 bootstrap resamples of passes, not frames.
 
 The reference time is the transect midpoint. The planned second reference,
 the closest-approach frame from segmenting the robot, is missing because the
-segmentation pilot could not run (see `results/SUMMARY.md`).
+segmentation pilot failed its go criterion (see `results/robot_seg_pilot/`).
 
 ## Results: fish count (primary)
 

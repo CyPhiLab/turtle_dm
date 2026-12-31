@@ -1,0 +1,28 @@
+video,start_s,end_s,state,note
+GX100534,390,461,absent,
+GX100534,462,462,uncertain,
+GX100534,463,488,visible,turtle T1: distant silhouette; marked span 420-470
+GX100534,489,489,uncertain,
+GX100534,490,590,absent,
+GX100534,591,591,uncertain,
+GX100534,592,668,visible,turtle T2: marked span 530-675
+GX100534,669,669,uncertain,
+GX100534,670,692,absent,
+GX100534,693,693,uncertain,
+GX100534,694,695,visible,turtle T3: approach (top edge)
+GX100534,696,696,uncertain,
+GX100534,697,705,visible,turtle T3: marked start 690
+GX110534,180,219,absent,
+GX110534,220,220,uncertain,
+GX110534,221,247,visible,turtle T4: marked span 210-270
+GX110534,248,248,uncertain,
+GX110534,249,300,absent,
+GX180534,225,226,absent,
+GX180534,227,228,uncertain,
+GX180534,229,262,visible,AUV A1: far approach from 229; marked span 255-280
+GX180534,263,263,uncertain,
+GX180534,264,353,absent,
+GX180534,354,354,uncertain,
+GX180534,355,466,visible,AUV A2 (marked 346-374) and A3 (marked 453-470); AUV stays in view far off between them
+GX180534,467,467,uncertain,
+GX180534,468,500,absent,

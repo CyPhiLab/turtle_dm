@@ -95,13 +95,18 @@ placed, before the first diver pass) and GX020533 from 290 s to the end
 (after the last). Only about 5 clips fit per partition, so the same-day null
 takes few distinct values. Read the diver effect against the null range;
 the p-value overstates the evidence. The 15 Nov null is from another day.
+On GP4 the same-day null is centred well below zero (median -26%): the GP4
+count dips to about 5 per frame for a few tens of seconds at GX020406
+510-530 s and 600-610 s, and with so few clip placements those dips probably fall in
+the middle window of many clips (not checked clip by clip). The diver's -17% lies inside that range.
 Plan: `src/analysis/SESSION_FID_PLAN.md`, section 4.
 
 | response and null | statistic | diver (n = 4) | null median | null 95% | null minimum | clips per partition | p |
 |---|---|---|---|---|---|---|---|
 | GP1 fish_count, same day (14 Nov) | ratio | -39% | -17% | -25% to +5% | -27% | 5 | 0.0002 |
 | GP1 fish_count, same day (14 Nov) | mean_rel | -41% | -15% | -24% to +8% | -25% | 5 | 0.0002 |
-| GP4 all_detections, same day (14 Nov) | not run yet |  |  |  |  |  |  |
+| GP4 all_detections, same day (14 Nov) | ratio | -17% | -26% | -43% to -6% | -43% | 5 | 0.384 |
+| GP4 all_detections, same day (14 Nov) | mean_rel | -17% | -27% | -43% to -8% | -45% | 5 | 0.358 |
 | GP1 fish_count, 15 Nov no-robot time | ratio | -39% | +2% | -36% to +61% | -49% | 63 | 0.030 |
 | GP1 fish_count, 15 Nov no-robot time | mean_rel | -41% | +6% | -27% to +50% | -45% | 63 | 0.0034 |
 | GP4 all_detections, 15 Nov no-robot time | ratio | -17% | -3% | -33% to +35% | -65% | 63 | 0.389 |

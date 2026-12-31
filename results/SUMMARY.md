@@ -1,4 +1,4 @@
-# Summary of the session-drop, FID, diver-control and GP4 checks (30 Dec 2026)
+# Summary of the session-drop, FID, diver-control and GP4 checks (30–31 Dec 2026)
 
 The plan for sections 1–5 was written into `src/analysis/SESSION_FID_PLAN.md`
 and committed (7e1758b) before any results were looked at. The paper's
@@ -31,24 +31,44 @@ With one session, the turtle's arrival cannot be separated from the time of
 day or from the start of operations (boat, people at the surface, launching
 the robot). The README says so.
 
-## 2. GP1 robot segmentation pilot: not run
+## 2. GP1 robot segmentation pilot (`results/robot_seg_pilot/`): failed the go criterion
 
-The SAM3 jobs for the pilot failed: Hugging Face returned 401 (gated
-repository) for `facebook/sam3`. The local Hugging Face cache was recreated
-on 30 Dec and now holds no model files and no login token, and no local
-checkpoint exists. The three pilot chapters (GX100534, GX110534, GX180534) are
-downloaded to `~/usvi_video/2024-11-15/GoPro1/`, and the prompts and go
-criteria are fixed in the plan. No contact sheets or ground truth were made,
-so there is no detection rate, false-positive rate or best prompt to report.
-Once someone logs in to Hugging Face again on the cluster, the pilot can run
-as planned. `config/transects.py` was not changed.
+The first SAM3 attempt failed with a Hugging Face 401 because the login token
+had gone; after you logged in again (31 Dec) the pilot ran as planned.
+`src/analysis/robot_seg_pilot.py` ran SAM3 with the six planned text prompts
+on every frame of the pilot passes T1, T2, T4, A1, A2 and A3 plus 30 s
+buffers, about 21,000 frames. I marked robot visibility by eye at 1 fps on
+contact sheets (287 visible and 413 absent seconds), and
+`src/analysis/robot_seg_eval.py` scored each prompt and each pair of prompts.
+
+The best single prompt, "remotely operated vehicle" at a score cutoff of
+0.10, reached a detection rate of 0.850 with a false-positive rate of 0.022.
+That meets the first two criteria only just. Entry and exit were within 1 s
+of the marks in only 2 of 5 visible spans, so the pilot failed, and the full
+run and the closest-approach FID were not done. The best pair ("robotic sea
+turtle" + "remotely operated vehicle") failed the same way (0.871, 0.022,
+2 of 5). The literal prompts "sea turtle" and "robotic sea turtle" were poor
+(detection 0.19 and 0.38).
+
+The failure is all on the turtle robot. The AUV was detected in 97% of its
+visible seconds, with entry and exit within 1 s. The turtle was detected in
+72%: T1 was never found, because at that distance it is a faint silhouette,
+and T2's entry and T4's exit were 20 s late and 5 s early while it was far
+off or behind the pillars.
+
+Two findings from the marking matter beyond the pilot. First, the marked
+transect times do not match when the robot is visible on GP1. T1 (marked
+420–470 s) is in view only from 463 to 488 s; T2 (530–675 s) from 592 to
+668 s; A1 (255–280 s) from 229 to 262 s. Second, between A2 and A3 the AUV
+hovers in view far off, so on GP1 those two passes are one visible span.
+`config/transects.py` was not changed.
 
 ## 3. Revised FID (`results/fid_revised/`)
 
 `src/analysis/fid_revised.py` divides each pass by its own pre-entry level,
 fixes L0 at 1, uses the transect midpoint as the reference, and bootstraps
 over passes (2,000 draws). The segmented closest-approach reference was
-dropped because section 2 could not run. For fish count, x_FID (seconds
+dropped because the section 2 pilot failed its go criterion. For fish count, x_FID (seconds
 before the midpoint) was 5.3 s for all turtle passes (95% CI 2.4–20.9), 3.6 s
 for turtle passes of 80 s or less, 19.7 s for longer ones (1.8–47.5), 18.0 s
 for the AUV (4.0–26.0) and 10.1 s for the diver (8.2–12.1). The normalised
@@ -79,13 +99,23 @@ GP1, same-day null:
 
 GP1, 15 Nov no-robot null: p = 0.030 (mean relative Δ p = 0.003).
 
-GP4, 15 Nov null:
-- The diver ratio was −0.17, inside the null 95% range of −0.33 to +0.35
-  (p = 0.39).
-- The GP4 same-day test was not run, because the GP4 no-diver footage of
-  14 Nov has no SAM3 detections, and the same Hugging Face failure blocks
-  making them.
-- Functional groups for the diver day were not done for the same reason.
+GP4, 15 Nov null: the diver ratio was −0.17, inside the null 95% range of
+−0.33 to +0.35 (p = 0.39).
+
+GP4, same-day null, run on 31 Dec after SAM3 was run on every frame of the
+two GP4 diver-day chapters:
+- The diver ratio was −0.17, against a null median of −0.26 and a null 95%
+  range of −0.43 to −0.06 (p = 0.38).
+- The null is centred below zero because the GP4 count dips sharply for a
+  few tens of seconds in the no-diver time, and only a handful of clip
+  placements fit. The same caveat as for GP1 applies.
+- The first run of this test gave a degenerate null, because a per-frame
+  count cache built before the full-chapter run was being read. I deleted
+  the cache and reran; the numbers above are from the rerun.
+
+Functional groups for the diver day were not done. The new diver-day GP4
+detections have not been tracked or labelled, and labelling them is a
+separate job.
 
 ## 5. GP4 reviewer checks 1 and 2 (`results/reviewer_checks_gp4/`)
 
@@ -139,11 +169,20 @@ labels. Scoring (`merge_labels.py`) is ready for when they arrive.
 - **Same-day diver p-value (section 4).** After seeing how few no-diver clips fit
   into 14 Nov, I added the caveat that the p-value overstates the evidence,
   and I give the effect size against the null range instead.
-- **No closest-approach reference (sections 2 and 3).** The second FID reference
-  and every pass-level timing were dropped because SAM3 could not be loaded.
-  This was not a choice based on the results.
-- **Overall counts only for the GP4 diver day (section 4).** The GP4 diver-day
-  groups and the GP4 same-day null were dropped for the same reason.
+- **Five spans, not six (section 2).** After seeing that A2 and A3 form one
+  visible span on GP1, I applied the entry/exit criterion as "all but one of
+  5 spans", not "5 of 6 passes". The pilot fails either way (2 of 5). I also
+  left T3, which falls partly inside the window, out of the scoring.
+- **No AUV-only rescue (section 2).** The AUV alone would probably pass once a
+  fixed object at the frame edge is masked out. I did not do that, because it
+  would be a change made after seeing the results, and the plan says to stop
+  if the pilot fails.
+- **No closest-approach reference (sections 2 and 3).** It follows from the
+  failed pilot.
+- **GP4 same-day caveat (section 4).** I added the explanation of the
+  off-centre null after seeing it.
+- **Overall counts only for the GP4 diver day (section 4).** I dropped the
+  groups because the new detections are unlabelled.
 - **Exploratory GP4 patterns (section 5).** The alternating turtle Δ and the
   territorial damselfish trends are flagged as exploratory in the README
   because they appear on GP4 only. This framing was chosen after seeing them.
